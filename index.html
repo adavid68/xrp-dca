@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="theme-color" content="#0B1220" />
+<title>XRP Limit Ticket</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='16' fill='%230B1220'/%3E%3Ctext x='50' y='64' font-size='46' text-anchor='middle' fill='%2334C77B' font-family='monospace' font-weight='700'%3EX%3C/text%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<style>
+  :root {
+    --ink: #0B1220;
+    --ink-raised: #121B2C;
+    --rule: #26334A;
+    --paper: #EDE8DC;
+    --paper-ink: #1B1B16;
+    --signal: #34C77B;
+    --amber: #E8A63D;
+    --red: #E2604F;
+    --text: #EDEFF3;
+    --muted: #8B96A8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--ink);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 28px 18px 60px; }
+
+  header.top {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 22px;
+  }
+  .eyebrow {
+    font-family: 'Space Grotesk', sans-serif; font-weight: 700;
+    letter-spacing: 0.14em; text-transform: uppercase; font-size: 12px;
+    color: var(--signal);
+  }
+  .updated { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--muted); }
+
+  /* ---- Signature element: the order ticket ---- */
+  .ticket {
+    position: relative;
+    background: var(--paper);
+    color: var(--paper-ink);
+    border-radius: 6px;
+    display: flex;
+    box-shadow: 0 18px 40px -18px rgba(0,0,0,0.6);
+    overflow: hidden;
+    animation: rise 0.5s ease-out;
+  }
+  @media (prefers-reduced-motion: reduce) { .ticket { animation: none; } }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px);} to { opacity:1; transform: translateY(0);} }
+
+  .stub {
+    width: 84px; flex-shrink: 0;
+    border-right: 2px dashed rgba(27,27,22,0.25);
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+  }
+  .stub span {
+    font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 500;
+    writing-mode: vertical-rl; text-orientation: mixed; letter-spacing: 0.08em;
+  }
+  .stub::before, .stub::after {
+    content: ""; position: absolute; width: 22px; height: 22px;
+    background: var(--ink); border-radius: 50%;
+  }
+  .stub::before { top: -11px; right: -11px; }
+  .stub::after { bottom: -11px; right: -11px; }
+
+  .ticket-main { flex: 1; padding: 22px 20px; }
+  .ticket-label {
+    font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 12px;
+    letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.6; margin-bottom: 6px;
+  }
+  .ticket-price {
+    font-family: 'IBM Plex Mono', monospace; font-weight: 700;
+    font-size: clamp(40px, 12vw, 56px); line-height: 1;
+  }
+  .ticket-sub {
+    margin-top: 10px; font-size: 13px; font-family: 'IBM Plex Mono', monospace;
+    opacity: 0.75; display: flex; gap: 14px; flex-wrap: wrap;
+  }
+
+  /* ---- Stats strip ---- */
+  .stats {
+    margin-top: 16px; background: var(--ink-raised); border: 1px solid var(--rule);
+    border-radius: 6px; display: grid; grid-template-columns: repeat(2, 1fr);
+  }
+  .stat { padding: 14px 16px; border-bottom: 1px solid var(--rule); }
+  .stat:nth-child(odd) { border-right: 1px solid var(--rule); }
+  .stat:nth-last-child(-n+2) { border-bottom: none; }
+  .stat-label { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .stat-value { font-family: 'IBM Plex Mono', monospace; font-size: 18px; margin-top: 4px; }
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 12px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .badge.uptrend { background: rgba(52,199,123,0.15); color: var(--signal); }
+  .badge.downtrend { background: rgba(226,96,79,0.15); color: var(--red); }
+  .badge.sideways { background: rgba(232,166,61,0.15); color: var(--amber); }
+
+  .rationale {
+    margin-top: 16px; padding: 16px; background: var(--ink-raised);
+    border: 1px solid var(--rule); border-radius: 6px; font-size: 14px;
+    line-height: 1.6; color: var(--text);
+  }
+
+  section.history { margin-top: 34px; }
+  h2.section-title {
+    font-family: 'Space Grotesk', sans-serif; font-size: 14px; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--muted); margin: 0 0 12px;
+    border-bottom: 1px solid var(--rule); padding-bottom: 8px;
+  }
+  .chart-box {
+    background: var(--ink-raised); border: 1px solid var(--rule); border-radius: 6px;
+    padding: 14px; margin-bottom: 16px;
+  }
+
+  table.ledger { width: 100%; border-collapse: collapse; font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; }
+  table.ledger th {
+    text-align: left; font-family: 'IBM Plex Sans', sans-serif; font-weight: 500;
+    color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em;
+    padding: 6px 8px; border-bottom: 1px solid var(--rule);
+  }
+  table.ledger td { padding: 7px 8px; border-bottom: 1px solid rgba(38,51,74,0.5); }
+  table.ledger tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+
+  .empty {
+    text-align: center; padding: 40px 20px; color: var(--muted); font-size: 14px;
+  }
+
+  footer {
+    margin-top: 40px; font-size: 12px; color: var(--muted); line-height: 1.6;
+    border-top: 1px solid var(--rule); padding-top: 16px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow">XRP · Daily Limit Ticket</div>
+    <div class="updated" id="updated">loading…</div>
+  </header>
+
+  <div id="ticketRoot"></div>
+
+  <section class="history">
+    <h2 class="section-title">History</h2>
+    <div class="chart-box"><canvas id="historyChart" height="160"></canvas></div>
+    <div id="tableRoot"></div>
+  </section>
+
+  <footer>
+    Rules-based technical analysis generated automatically from public market data
+    (CoinGecko). This is not financial advice — it's an educational tool. Prices are
+    volatile; verify independently before placing any order.
+  </footer>
+</div>
+
+<script>
+async function loadJSON(path) {
+  try {
+    const res = await fetch(path + '?t=' + Date.now());
+    if (!res.ok) return null;
+    return await res.json();
+  } catch (e) { return null; }
+}
+
+function fmt(n) { return (n === null || n === undefined) ? '—' : '$' + Number(n).toFixed(4); }
+
+function renderTicket(entry) {
+  const root = document.getElementById('ticketRoot');
+  if (!entry) {
+    root.innerHTML = `<div class="empty">No data yet. Once the daily workflow runs for the first time (or you trigger it manually from the Actions tab), today's ticket will appear here.</div>`;
+    return;
+  }
+  document.getElementById('updated').textContent = entry.date;
+
+  root.innerHTML = `
+    <div class="ticket">
+      <div class="stub"><span>${entry.date}</span></div>
+      <div class="ticket-main">
+        <div class="ticket-label">Suggested limit order</div>
+        <div class="ticket-price">${fmt(entry.suggested_limit)}</div>
+        <div class="ticket-sub">
+          <span>current ${fmt(entry.current_price)}</span>
+          <span>ceiling ${fmt(entry.ceiling)}</span>
+        </div>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="stat-label">Trend</div><div class="stat-value"><span class="badge ${entry.trend}">${entry.trend}</span></div></div>
+      <div class="stat"><div class="stat-label">RSI (14)</div><div class="stat-value">${entry.rsi14 ?? '—'}</div></div>
+      <div class="stat"><div class="stat-label">Support</div><div class="stat-value">${fmt(entry.support)}</div></div>
+      <div class="stat"><div class="stat-label">Resistance</div><div class="stat-value">${fmt(entry.resistance)}</div></div>
+      <div class="stat"><div class="stat-label">SMA 20</div><div class="stat-value">${fmt(entry.sma20)}</div></div>
+      <div class="stat"><div class="stat-label">SMA 50</div><div class="stat-value">${fmt(entry.sma50)}</div></div>
+    </div>
+    <div class="rationale">${entry.rationale}</div>
+  `;
+}
+
+function renderHistory(history) {
+  const tableRoot = document.getElementById('tableRoot');
+  if (!history || history.length === 0) {
+    tableRoot.innerHTML = '<div class="empty">History will build up day by day.</div>';
+    return;
+  }
+  const sorted = [...history].sort((a,b) => a.date < b.date ? 1 : -1);
+  let rows = sorted.map(h => `
+    <tr>
+      <td>${h.date}</td>
+      <td>${fmt(h.current_price)}</td>
+      <td>${fmt(h.suggested_limit)}</td>
+      <td>${h.rsi14 ?? '—'}</td>
+      <td>${h.trend}</td>
+    </tr>`).join('');
+  tableRoot.innerHTML = `
+    <table class="ledger">
+      <thead><tr><th>Date</th><th>Current</th><th>Suggested</th><th>RSI</th><th>Trend</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+
+  const chronological = [...history].sort((a,b) => a.date < b.date ? -1 : 1);
+  const ctx = document.getElementById('historyChart');
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: chronological.map(h => h.date.slice(5)),
+      datasets: [
+        {
+          label: 'Current price',
+          data: chronological.map(h => h.current_price),
+          borderColor: '#8B96A8', backgroundColor: 'transparent',
+          borderWidth: 1.5, pointRadius: 0, tension: 0.2
+        },
+        {
+          label: 'Suggested limit',
+          data: chronological.map(h => h.suggested_limit),
+          borderColor: '#34C77B', backgroundColor: 'rgba(52,199,123,0.08)',
+          borderWidth: 2, pointRadius: 0, tension: 0.2, fill: true
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { color: '#8B96A8', font: { family: 'IBM Plex Mono', size: 11 } } } },
+      scales: {
+        x: { ticks: { color: '#8B96A8', font: { family: 'IBM Plex Mono', size: 10 } }, grid: { color: '#26334A' } },
+        y: { ticks: { color: '#8B96A8', font: { family: 'IBM Plex Mono', size: 10 } }, grid: { color: '#26334A' } }
+      }
+    }
+  });
+}
+
+(async function init() {
+  const [entry, history] = await Promise.all([
+    loadJSON('data/data.json'),
+    loadJSON('data/history.json')
+  ]);
+  renderTicket(entry);
+  renderHistory(history || []);
+})();
+</script>
+</body>
+</html>
